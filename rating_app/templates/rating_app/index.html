@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Рейтинг игроков</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #fff;
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .timer {
+            text-align: center;
+            color: #fff;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 30px;
+            display: inline-block;
+            margin-left: auto;
+            margin-right: auto;
+            width: fit-content;
+            padding: 10px 30px;
+        }
+
+        .timer span {
+            color: #4ecdc4;
+            font-weight: bold;
+            font-size: 1.4em;
+        }
+
+        .rating-table {
+            width: 100%;
+            border-collapse: collapse;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .rating-table th {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .rating-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .rating-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .rating-table tbody tr td:first-child {
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .rating-table tbody tr:nth-child(1) td:first-child { color: gold; }
+        .rating-table tbody tr:nth-child(2) td:first-child { color: silver; }
+        .rating-table tbody tr:nth-child(3) td:first-child { color: #cd7f32; }
+
+        .trend-up { color: #4ecdc4; }
+        .trend-down { color: #ff6b6b; }
+        .trend-same { color: #ffd93d; }
+
+        .loading {
+            text-align: center;
+            padding: 40px !important;
+            color: rgba(255, 255, 255, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏆 Рейтинг игроков</h1>
+        
+        <div class="controls">
+            <button id="refreshBtn" class="btn">🔄 Обновить</button>
+            <button id="initBtn" class="btn">✨ Инициализировать</button>
+        </div>
+
+        <div class="timer">
+            Следующее обновление через: <span id="timer">60</span>с
+        </div>
+
+        <table class="rating-table">
+            <thead>
+                <tr>
+                    <th>Место</th>
+                    <th>Игрок</th>
+                    <th>Уровень</th>
+                    <th>Рейтинг</th>
+                    <th>Изменение</th>
+                </tr>
+            </thead>
+            <tbody id="playersTable">
+                <tr><td colspan="5" class="loading">Загрузка...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        let players = [];
+        let timerInterval;
+        let timeLeft = 60;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initPlayers();
+            startTimer();
+            
+            document.getElementById('refreshBtn').addEventListener('click', function() {
+                updateRatings();
+                resetTimer();
+            });
+            
+            document.getElementById('initBtn').addEventListener('click', function() {
+                initPlayers();
+                resetTimer();
+            });
+        });
+
+        function initPlayers() {
+            const firstNames = ['Pro', 'Super', 'Mega', 'Dark', 'Fire', 'Ice', 'Thunder', 'Shadow', 'Night', 'Storm'];
+            const lastNames = ['Hunter', 'Warrior', 'Mage', 'Knight', 'Assassin', 'Lord', 'King', 'Wizard'];
+            
+            players = [];
+            
+            for (let i = 0; i < 35; i++) {
+                const name = firstNames[Math.floor(Math.random() * firstNames.length)] + 
+                            lastNames[Math.floor(Math.random() * lastNames.length)] + 
+                            Math.floor(Math.random() * 1000);
+                
+                players.push({
+                    id: i,
+                    nickname: name,
+                    level: Math.floor(Math.random() * 30) + 1,
+                    rating: Math.floor(Math.random() * 5000) + 3000,
+                    previousRating: 0,
+                    previousPosition: i
+                });
+            }
+            
+            players.sort((a, b) => b.rating - a.rating);
+            updateTable();
+        }
+
+        // Обновление рейтингов
+        function updateRatings() {
+            players.forEach((player, index) => {
+                player.previousPosition = index + 1;
+                player.previousRating = player.rating;
+            });
+            
+            players.forEach(player => {
+                // 10% 
+                if (Math.random() < 0.1) {
+                    player.level++;
+                    player.rating += 50; 
+                } else {
+                    const change = Math.floor(Math.random() * 51) - 20; // 20-30
+                    player.rating += change;
+                }
+                
+                if (player.rating < 0) player.rating = 0;
+            });
+            
+            players.sort((a, b) => b.rating - a.rating);
+            updateTable();
+        }
+
+        function updateTable() {
+            const tbody = document.getElementById('playersTable');
+            let html = '';
+            
+            players.forEach((player, index) => {
+                const position = index + 1;
+                let trend = 'same';
+                let trendIcon = '●';
+                
+                if (player.previousPosition) {
+                    if (position < player.previousPosition) {
+                        trend = 'up';
+                        trendIcon = '▲';
+                    } else if (position > player.previousPosition) {
+                        trend = 'down';
+                        trendIcon = '▼';
+                    }
+                }
+                
+                html += `
+                    <tr>
+                        <td>${position}</td>
+                        <td>${player.nickname}</td>
+                        <td>${player.level}</td>
+                        <td>${player.rating.toLocaleString()}</td>
+                        <td class="trend-${trend}">${trendIcon}</td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    updateRatings();
+                    timeLeft = 60;
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            timeLeft = 60;
+            document.getElementById('timer').textContent = timeLeft;
+        }
+    </script>
+</body>
+</html>
